@@ -1440,10 +1440,20 @@
     return els.length;
   }
 
+  function computeZona(f) {
+    var c = (f.ciudadOEstado || '').trim();
+    var p = (f.pais || '').trim();
+    if (c && p && c.toLowerCase() !== p.toLowerCase() && p.toLowerCase() !== 'méxico' && p.toLowerCase() !== 'mexico') {
+      return c + ', ' + p;
+    }
+    return c || p || 'México';
+  }
+
   /**
    * Aplica los datos del CMS al DOM.
    */
   function hydrateDOM(f) {
+    var zona = computeZona(f);
     /* 1. SEO: <title> */
     if (f.tituloSeo) document.title = f.tituloSeo;
 
@@ -1472,7 +1482,7 @@
     }
 
     /* 5. Badge */
-    var badge = f.ciudadOEstado ? ('📍 ' + f.ciudadOEstado) : '📍 Software #1 en México';
+    var badge = f.ciudadOEstado ? ('📍 ' + zona) : '📍 Software #1 en México';
     setAll('[data-cms="badge"]', function(el) { el.innerHTML = badge; });
 
     /* 6. WhatsApp links — actualiza escritorio y MÓVIL */
@@ -1489,10 +1499,9 @@
 
     /* 8. Frase y Zona dinámicas para Párrafo SEO, FAQs y CTA */
     var frase = (f.fraseDeBusqueda || f.keyword || 'software para administrar condominios').trim();
-    var zona  = (f.ciudadOEstado || f.pais || 'México').trim();
 
     /* 8a. Párrafo de SEO */
-    var seoBadge = f.ciudadOEstado ? ('📍 ' + f.ciudadOEstado) : ('📍 ' + zona);
+    var seoBadge = '📍 ' + zona;
     setAll('[data-cms="seoParrafoBadge"]', function(el) { el.textContent = seoBadge; });
     var parrafo = f.parrafoSeo || ('Si buscas ' + frase + ' en ' + zona + ', HAGASH te ayuda a digitalizar la gestión de tu comunidad residencial. La plataforma está orientada a centralizar la administración, los pagos y la comunicación con residentes, facilitando la coordinación entre administradores y residentes.');
     setAll('[data-cms="parrafoSeo"]', function(el) { el.textContent = parrafo; });
@@ -1526,7 +1535,7 @@
 
     /* Globales para formularios */
     window.currentLandingSlug = f.slug;
-    window.currentLandingCity = f.ciudadOEstado || f.keyword || 'General';
+    window.currentLandingCity = (f.ciudadOEstado ? zona : '') || f.keyword || 'General';
   }
 
   function renderSelector(landings, currentSlug) {
@@ -1629,7 +1638,7 @@
         if (!f.slug) continue;
         html += '<div class="zone-card">'
           + '<div>'
-          + '<div style="display:inline-flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 12px;border-radius:20px;color:#0284c7;font-size:12px;font-weight:600;margin-bottom:16px">📍 ' + (f.ciudadOEstado || 'Software #1 en México') + '</div>'
+          + '<div style="display:inline-flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 12px;border-radius:20px;color:#0284c7;font-size:12px;font-weight:600;margin-bottom:16px">📍 ' + ((f.ciudadOEstado ? computeZona(f) : 'Software #1 en México')) + '</div>'
           + '<h3 style="font-size:20px;font-weight:600;color:#0f172a;margin-bottom:12px;line-height:1.4">' + (f.tituloPagina || f.slug) + '</h3>'
           + '<p style="font-size:14px;line-height:1.6;color:#64748b;margin-bottom:20px">' + (f.excerptPagina || '') + '</p>'
           + '</div>'
