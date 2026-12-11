@@ -18,21 +18,29 @@ def get_wix_token():
 
 def fetch_all_cms_landings(token):
     url = "https://www.wixapis.com/wix-data/v2/items/query"
-    body = json.dumps({
-        "dataCollectionId": WIX_COLLECTION,
-        "query": {"paging": {"limit": 1000}},
-        "includeReferencedItems": []
-    }).encode('utf-8')
-    
-    req = urllib.request.Request(url, data=body, headers={
-        'Content-Type': 'application/json',
-        'Authorization': f'Bearer {token}'
-    })
-    
-    with urllib.request.urlopen(req) as resp:
-        data = json.loads(resp.read().decode('utf-8'))
-        items = data.get('dataItems', [])
-        return [item.get('data', item) for item in items]
+    all_items = []
+    cursor = None
+    for _ in range(50):
+        query = {"cursorPaging": {"limit": 1000, "cursor": cursor}} if cursor else {"paging": {"limit": 1000}}
+        body = json.dumps({
+            "dataCollectionId": WIX_COLLECTION,
+            "query": query,
+            "includeReferencedItems": []
+        }).encode('utf-8')
+        req = urllib.request.Request(url, data=body, headers={
+            'Content-Type': 'application/json',
+            'Authorization': f'Bearer {token}'
+        })
+        with urllib.request.urlopen(req) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+            items = data.get('dataItems', [])
+            all_items.extend([item.get('data', item) for item in items])
+            meta = data.get('pagingMetadata', {})
+            if meta.get('hasNext') and meta.get('cursors', {}).get('next'):
+                cursor = meta['cursors']['next']
+            else:
+                break
+    return all_items
 
 def generate_static_sitemap():
     static_pages = [
@@ -138,6 +146,5 @@ def generate_sitemap_index():
     print("[OK] sitemap.xml (Sitemap Index) generated pointing to sitemap-static.xml and sitemap-landings.xml.")
 
 if __name__ == '__main__':
+    # Solo regeneramos sitemap-static.xml; sitemap.xml y sitemap-landings.xml son dinamicos en /api/sitemap*
     generate_static_sitemap()
-    generate_landings_sitemap()
-    generate_sitemap_index()

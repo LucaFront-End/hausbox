@@ -5323,3 +5323,72 @@ textarea {
     display: none;
   }
 }
+
+/* ============================================================
+   SEO PARAGRAPH SECTION (Landing Dinámica) & DUAL CTA ACTIONS
+   ============================================================ */
+.seo-parrafo-section {
+  position: relative;
+  z-index: 10;
+  background-color: var(--bg-beige);
+  color: #0f172a;
+  padding: 2rem 1.25rem 0;
+}
+
+@media (min-width: 768px) {
+  .seo-parrafo-section {
+    padding: 3rem 2.5rem 0;
+  }
+}
+
+.seo-parrafo-card {
+  max-width: 800px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 24px;
+  padding: 2rem 1.75rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.04);
+}
+
+@media (min-width: 768px) {
+  .seo-parrafo-card {
+    padding: 2.5rem 3rem;
+  }
+}
+
+.seo-parrafo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(13, 163, 226, 0.1);
+  color: #0284c7;
+  border: 1px solid rgba(13, 163, 226, 0.22);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-bottom: 1rem;
+}
+
+.seo-parrafo-text {
+  font-size: clamp(1rem, 1.15vw, 1.125rem);
+  line-height: 1.75;
+  color: #334155;
+  font-weight: 400;
+  margin: 0;
+}
+
+.cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.cta-actions .btn-cta-hero {
+  margin-top: 0;
+}

@@ -1,6 +1,6 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hagash.com/sitemap.xml
-Sitemap: https://hagash.com/sitemap-static.xml
-Sitemap: https://hagash.com/sitemap-landings.xml
+Sitemap: https://www.hagash.com/sitemap.xml
+Sitemap: https://www.hagash.com/sitemap-static.xml
+Sitemap: https://www.hagash.com/sitemap-landings.xml

@@ -62,9 +62,8 @@
    */
   function fetchFromWixREST(targetSlug) {
     return getWixToken().then(function(token) {
-      var body;
       if (targetSlug) {
-        body = {
+        var singleBody = {
           dataCollectionId: WIX_COLLECTION,
           query: {
             filter: { slug: { '$eq': targetSlug } },
@@ -72,34 +71,59 @@
           },
           includeReferencedItems: []
         };
-      } else {
-        body = {
-          dataCollectionId: WIX_COLLECTION,
-          query: { paging: { limit: 1000 } },
-          includeReferencedItems: []
-        };
+        return fetch(WIX_DATA_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type':  'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify(singleBody)
+        })
+        .then(function(r) {
+          if (!r.ok) throw new Error('Wix Data API error: ' + r.status);
+          return r.json();
+        })
+        .then(function(data) {
+          if (!data.dataItems || data.dataItems.length === 0) return [];
+          console.log('[Hagash CMS] 🔍 RAW data from Wix API (primer item):', JSON.stringify(data.dataItems[0]));
+          return data.dataItems.map(function(item) { return item.data || item; });
+        });
       }
 
-      return fetch(WIX_DATA_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type':  'application/json',
-          'Authorization': 'Bearer ' + token
-        },
-        body: JSON.stringify(body)
-      });
-    })
-    .then(function(r) {
-      if (!r.ok) throw new Error('Wix Data API error: ' + r.status);
-      return r.json();
-    })
-    .then(function(data) {
-      /* La API devuelve { dataItems: [{ id, data: {...} }, ...] } */
-      if (!data.dataItems || data.dataItems.length === 0) return [];
-      console.log('[Hagash CMS] 🔍 RAW data from Wix API (primer item):', JSON.stringify(data.dataItems[0]));
-      return data.dataItems.map(function(item) {
-        return item.data || item;
-      });
+      /* Paginación completa via cursorPaging para obtener los 1,100+ items */
+      var allItems = [];
+      var maxPages = 50;
+      function fetchPage(cursor, pageNum) {
+        var queryObj = cursor ? { cursorPaging: { limit: 1000, cursor: cursor } } : { paging: { limit: 1000 } };
+        return fetch(WIX_DATA_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type':  'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({
+            dataCollectionId: WIX_COLLECTION,
+            query: queryObj,
+            includeReferencedItems: []
+          })
+        })
+        .then(function(r) {
+          if (!r.ok) throw new Error('Wix Data API error: ' + r.status);
+          return r.json();
+        })
+        .then(function(data) {
+          var items = data.dataItems || [];
+          for (var i = 0; i < items.length; i++) {
+            allItems.push(items[i].data || items[i]);
+          }
+          var meta = data.pagingMetadata || {};
+          if (meta.hasNext && meta.cursors && meta.cursors.next && pageNum + 1 < maxPages) {
+            return fetchPage(meta.cursors.next, pageNum + 1);
+          }
+          return allItems;
+        });
+      }
+      return fetchPage(null, 0);
     });
   }
 
@@ -1329,17 +1353,85 @@
     //   "Titulo página"      → tituloPgina      (la 'á' desaparece)
     //   "Excerpt Página"     → excerptPgina     (la 'á' desaparece)
     //   "Metadescripción SEO"→ metadescripcinSeo (la 'ó' desaparece)
-    // Los nombres sin acento (tituloSeo, whatsappPersonalizado) funcionan sin cambios.
+    //   "País"               → pas              (la 'í' desaparece)
+    // Los nombres sin acento (tituloSeo, parrafoDeSeo, fraseDeBusqueda, whatsappPersonalizado) funcionan sin cambios.
     return {
       slug:               getField(item, 'slug', '_id'),
       keyword:            getField(item, 'title', 'titulo', 'Titulo'),
+      fraseDeBusqueda:    getField(item, 'fraseDeBusqueda', 'frase_de_busqueda', 'frase'),
       tituloPagina:       getField(item, 'tituloPgina', 'tituloPagina', 'titulo_pagina'),
       excerptPagina:      getField(item, 'excerptPgina', 'excerptPagina', 'excerpt_pagina'),
       tituloSeo:          getField(item, 'tituloSeo', 'titulo_seo', 'Titulo SEO'),
       metadescripcionSeo: getField(item, 'metadescripcinSeo', 'metadescripcionSeo', 'metadescripcion_seo'),
+      parrafoSeo:         getField(item, 'parrafoDeSeo', 'prrafoDeSeo', 'parrafoSeo', 'parrafo_de_seo'),
       whatsapp:           getField(item, 'urlDeWhatsapp', 'urlDeWhatsApp', 'url_de_whatsapp', 'urlwhatsapp', 'urlWhatsApp', 'whatsappPersonalizado', 'whatsapp_personalizado', 'whatsapp'),
       ciudadOEstado:      getField(item, 'ciudadOEstado', 'ciudad_o_estado', 'ciudad'),
+      pais:               getField(item, 'pas', 'pais', 'País')
     };
+  }
+
+  function buildDynamicFaqs(frase, zona) {
+    return [
+      {
+        q: '¿Qué soluciones ofrece HAGASH relacionadas con ' + frase + ' en ' + zona + '?',
+        a: 'En HAGASH ofrecemos soluciones digitales relacionadas con ' + frase + ' en ' + zona + ', diseñadas para simplificar la administración de condominios, privadas y fraccionamientos. Nuestra plataforma permite centralizar la cobranza, los pagos de mantenimiento, el control de visitas y la comunicación con residentes desde un mismo sistema.'
+      },
+      {
+        q: '¿Qué beneficios ofrece HAGASH para quienes buscan ' + frase + ' en ' + zona + '?',
+        a: 'Con HAGASH puedes reducir las tareas administrativas, automatizar procesos, mejorar la organización financiera y facilitar la comunicación entre administradores y residentes. Nuestras soluciones relacionadas con ' + frase + ' en ' + zona + ' están orientadas a mejorar la eficiencia operativa de las comunidades residenciales.'
+      },
+      {
+        q: '¿Qué tipos de desarrollos residenciales pueden utilizar las soluciones de ' + frase + ' en ' + zona + '?',
+        a: 'HAGASH está dirigido a condominios verticales, edificios residenciales, privadas, fraccionamientos, conjuntos habitacionales, comités vecinales y empresas administradoras de propiedades. Si buscas ' + frase + ' en ' + zona + ', nuestra plataforma puede adaptarse a las necesidades administrativas y operativas de tu comunidad.'
+      },
+      {
+        q: '¿Cómo ayuda HAGASH a automatizar los procesos relacionados con ' + frase + ' en ' + zona + '?',
+        a: 'HAGASH permite digitalizar procesos como el registro de pagos, la administración de cuotas de mantenimiento, el control de visitas y el envío de avisos a residentes. Mediante nuestras soluciones relacionadas con ' + frase + ' en ' + zona + ', puedes reducir el uso de hojas de cálculo y centralizar la información administrativa de tu comunidad.'
+      },
+      {
+        q: '¿HAGASH permite mejorar la seguridad residencial mediante soluciones relacionadas con ' + frase + ' en ' + zona + '?',
+        a: 'Sí. HAGASH cuenta con herramientas digitales para gestionar visitas, registrar accesos y facilitar la comunicación entre residentes, administradores y personal de vigilancia. Si buscas ' + frase + ' en ' + zona + ', nuestra plataforma puede contribuir a mejorar la organización y el control de los accesos de tu comunidad residencial.'
+      },
+      {
+        q: '¿Las soluciones de HAGASH relacionadas con ' + frase + ' en ' + zona + ' son fáciles de utilizar?',
+        a: 'HAGASH está diseñado para facilitar la administración residencial mediante una plataforma intuitiva y accesible. Los administradores y residentes pueden consultar información y realizar diferentes actividades según sus permisos. Nuestro objetivo es simplificar la adopción de soluciones relacionadas con ' + frase + ' en ' + zona + ', sin necesidad de conocimientos técnicos avanzados.'
+      },
+      {
+        q: '¿Cuánto cuestan las soluciones de HAGASH relacionadas con ' + frase + ' en ' + zona + '?',
+        a: 'El costo de las soluciones relacionadas con ' + frase + ' en ' + zona + ' puede variar según el número de viviendas, las características del desarrollo residencial y las funcionalidades requeridas. Contacta a HAGASH para conocer las opciones comerciales disponibles y solicitar una propuesta personalizada para tu condominio, privada o fraccionamiento.'
+      },
+      {
+        q: '¿Cómo solicitar una demostración de HAGASH relacionada con ' + frase + ' en ' + zona + '?',
+        a: 'Si estás buscando ' + frase + ' en ' + zona + ', puedes contactar directamente a nuestro equipo de HAGASH mediante WhatsApp y solicitar una demostración de nuestra plataforma. Conoce nuestras funcionalidades y descubre cómo podemos ayudarte a digitalizar y optimizar la administración de tu comunidad residencial.'
+      }
+    ];
+  }
+
+  function updateFaqSchema(faqs) {
+    if (!document.head || !faqs || !faqs.length) return;
+    var schemaEl = document.getElementById('cms-faq-schema');
+    if (!schemaEl) {
+      schemaEl = document.createElement('script');
+      schemaEl.type = 'application/ld+json';
+      schemaEl.id = 'cms-faq-schema';
+      document.head.appendChild(schemaEl);
+    }
+    var entities = [];
+    for (var i = 0; i < faqs.length; i++) {
+      entities.push({
+        '@type': 'Question',
+        name: faqs[i].q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: faqs[i].a
+        }
+      });
+    }
+    schemaEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: entities
+    });
   }
 
   function setAll(selector, fn) {
@@ -1394,6 +1486,43 @@
 
     /* 7. Keyword */
     if (f.keyword) setAll('[data-cms="keyword"]', function(el) { el.textContent = f.keyword; });
+
+    /* 8. Frase y Zona dinámicas para Párrafo SEO, FAQs y CTA */
+    var frase = (f.fraseDeBusqueda || f.keyword || 'software para administrar condominios').trim();
+    var zona  = (f.ciudadOEstado || f.pais || 'México').trim();
+
+    /* 8a. Párrafo de SEO */
+    var seoBadge = f.ciudadOEstado ? ('📍 ' + f.ciudadOEstado) : ('📍 ' + zona);
+    setAll('[data-cms="seoParrafoBadge"]', function(el) { el.textContent = seoBadge; });
+    var parrafo = f.parrafoSeo || ('Si buscas ' + frase + ' en ' + zona + ', HAGASH te ayuda a digitalizar la gestión de tu comunidad residencial. La plataforma está orientada a centralizar la administración, los pagos y la comunicación con residentes, facilitando la coordinación entre administradores y residentes.');
+    setAll('[data-cms="parrafoSeo"]', function(el) { el.textContent = parrafo; });
+
+    /* 8b. Preguntas frecuentes personalizadas (H2 + 8 items + Schema JSON-LD) */
+    setAll('[data-cms="faqHeading"]', function(el) {
+      el.textContent = 'Preguntas frecuentes sobre ' + frase + ' en ' + zona;
+    });
+    var faqs = buildDynamicFaqs(frase, zona);
+    for (var fi = 0; fi < faqs.length; fi++) {
+      setAll('[data-cms-faq-q="' + (fi + 1) + '"]', (function(qText) {
+        return function(el) { el.textContent = qText; };
+      })(faqs[fi].q));
+      setAll('[data-cms-faq-a="' + (fi + 1) + '"]', (function(aText) {
+        return function(el) { el.textContent = aText; };
+      })(faqs[fi].a));
+    }
+    updateFaqSchema(faqs);
+
+    /* 8c. CTA dinámico (después del reemplazo genérico de WhatsApp en paso 6) */
+    setAll('[data-cms="ctaHeading"]', function(el) {
+      el.textContent = '¿Buscas ' + frase + ' en ' + zona + '?';
+    });
+    setAll('[data-cms="ctaDesc"]', function(el) {
+      el.textContent = 'Transforma la administración de tu comunidad residencial con HAGASH. Descubre nuestras soluciones relacionadas con ' + frase + ' en ' + zona + ' y simplifica la cobranza, el control de accesos, la comunicación y la gestión de residentes desde una misma plataforma.';
+    });
+    var demoWa = f.whatsapp || ('https://wa.me/525574374431?text=' + encodeURIComponent('SW- Hola quisiera solicitar una demostración de ' + frase + ' en ' + zona));
+    var priceWa = 'https://wa.me/525574374431?text=' + encodeURIComponent('SW- Hola quisiera consultar precios de ' + frase + ' en ' + zona);
+    setAll('[data-cms="ctaPrimaryBtn"]', function(el) { el.href = demoWa; });
+    setAll('[data-cms="ctaSecondaryBtn"]', function(el) { el.href = priceWa; });
 
     /* Globales para formularios */
     window.currentLandingSlug = f.slug;
@@ -1500,7 +1629,7 @@
         if (!f.slug) continue;
         html += '<div class="zone-card">'
           + '<div>'
-          + '<div style="display:inline-flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 12px;border-radius:20px;color:#0284c7;font-size:12px;font-weight:600;margin-bottom:16px">📍 Software #1 en México</div>'
+          + '<div style="display:inline-flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 12px;border-radius:20px;color:#0284c7;font-size:12px;font-weight:600;margin-bottom:16px">📍 ' + (f.ciudadOEstado || 'Software #1 en México') + '</div>'
           + '<h3 style="font-size:20px;font-weight:600;color:#0f172a;margin-bottom:12px;line-height:1.4">' + (f.tituloPagina || f.slug) + '</h3>'
           + '<p style="font-size:14px;line-height:1.6;color:#64748b;margin-bottom:20px">' + (f.excerptPagina || '') + '</p>'
           + '</div>'
