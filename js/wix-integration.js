@@ -1440,6 +1440,15 @@
     return els.length;
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function computeZona(f) {
     var c = (f.ciudadOEstado || '').trim();
     var p = (f.pais || '').trim();
@@ -1500,11 +1509,18 @@
     /* 8. Frase y Zona dinámicas para Párrafo SEO, FAQs y CTA */
     var frase = (f.fraseDeBusqueda || f.keyword || 'software para administrar condominios').trim();
 
-    /* 8a. Párrafo de SEO */
-    var seoBadge = '📍 ' + zona;
-    setAll('[data-cms="seoParrafoBadge"]', function(el) { el.textContent = seoBadge; });
+    /* 8a. Franja de Párrafo SEO + Mapa dinámico del Estado */
+    setAll('[data-cms="seoParrafoBadge"]', function(el) {
+      el.innerHTML = '<span class="seo-band-dot"></span><span>Cobertura en ' + escapeHtml(zona) + '</span>';
+    });
+    setAll('[data-cms="seoParrafoTitle"]', function(el) {
+      el.innerHTML = 'Gestión residencial inteligente en <span class="serif seo-band-accent">' + escapeHtml(zona) + '</span>';
+    });
     var parrafo = f.parrafoSeo || ('Si buscas ' + frase + ' en ' + zona + ', HAGASH te ayuda a digitalizar la gestión de tu comunidad residencial. La plataforma está orientada a centralizar la administración, los pagos y la comunicación con residentes, facilitando la coordinación entre administradores y residentes.');
     setAll('[data-cms="parrafoSeo"]', function(el) { el.textContent = parrafo; });
+    if (typeof window.renderHagashStateMap === 'function') {
+      window.renderHagashStateMap({ state: f.pais || f.ciudadOEstado || '', city: f.ciudadOEstado || '', zona: zona });
+    }
 
     /* 8b. Preguntas frecuentes personalizadas (H2 + 8 items + Schema JSON-LD) */
     setAll('[data-cms="faqHeading"]', function(el) {
