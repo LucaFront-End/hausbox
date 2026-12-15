@@ -109,7 +109,7 @@ def generate_landings_sitemap():
         updated = l.get('_updatedDate', {}).get('$date') if isinstance(l.get('_updatedDate'), dict) else None
         lastmod = updated[:10] if updated else today
         
-        loc = f"{SITE_URL}/ciudad?slug={slug}"
+        loc = f"{SITE_URL}/ciudad/{slug}"
         xml_lines.append('  <url>')
         xml_lines.append(f'    <loc>{loc}</loc>')
         xml_lines.append(f'    <lastmod>{lastmod}</lastmod>')

@@ -1549,6 +1549,20 @@
     setAll('[data-cms="ctaPrimaryBtn"]', function(el) { el.href = demoWa; });
     setAll('[data-cms="ctaSecondaryBtn"]', function(el) { el.href = priceWa; });
 
+    /* 9. Canonical & OpenGraph URL limpias (/ciudad/<slug>) */
+    if (f.slug) {
+      var canonicalHref = 'https://www.hagash.com/ciudad/' + encodeURIComponent(f.slug);
+      var canEl = document.querySelector('link[rel="canonical"]');
+      if (!canEl && document.head) {
+        canEl = document.createElement('link');
+        canEl.setAttribute('rel', 'canonical');
+        document.head.appendChild(canEl);
+      }
+      if (canEl) canEl.setAttribute('href', canonicalHref);
+      var ogUrlEl = document.querySelector('meta[property="og:url"]');
+      if (ogUrlEl) ogUrlEl.setAttribute('content', canonicalHref);
+    }
+
     /* Globales para formularios */
     window.currentLandingSlug = f.slug;
     window.currentLandingCity = (f.ciudadOEstado ? zona : '') || f.keyword || 'General';
@@ -1567,9 +1581,7 @@
     }
     sel.innerHTML = opts;
     sel.onchange = function(e) {
-      var url = new URL(window.location.href);
-      url.searchParams.set('slug', e.target.value);
-      window.location.href = url.toString();
+      window.location.href = '/ciudad/' + encodeURIComponent(e.target.value);
     };
   }
 
@@ -1586,14 +1598,53 @@
 
 
 
-  /* ─── LANDING DINÁMICA (ciudad.html?slug=...) ───────────── */
+  function extractTargetSlug() {
+    var pathname = window.location.pathname || '';
+    var pathMatch = pathname.match(/^\/ciudad\/([^\/?#]+)/i);
+    if (pathMatch && pathMatch[1]) {
+      var decoded = '';
+      try { decoded = decodeURIComponent(pathMatch[1]); } catch (e) { decoded = pathMatch[1]; }
+      decoded = decoded.toLowerCase().trim();
+      if (decoded && decoded !== 'index' && decoded.indexOf('.html') === -1) {
+        return decoded;
+      }
+    }
+
+    var params = new URLSearchParams(window.location.search);
+    var querySlug = (params.get('slug') || params.get('c') || params.get('ciudad') || '').toLowerCase().trim();
+    if (querySlug) return querySlug;
+
+    var rawSearch = (window.location.search || '').replace(/^\?/, '').trim();
+    if (rawSearch && rawSearch.indexOf('=') === -1 && /^[a-z0-9\-_%]+$/i.test(rawSearch)) {
+      try { return decodeURIComponent(rawSearch).toLowerCase().trim(); } catch (e) { return rawSearch.toLowerCase().trim(); }
+    }
+
+    return '';
+  }
+
+  /* ─── LANDING DINÁMICA (/ciudad/<slug>) ──────────────────── */
   function initCityLanding() {
-    var params     = new URLSearchParams(window.location.search);
-    var targetSlug = (params.get('slug') || params.get('c') || params.get('ciudad') || '').toLowerCase().trim();
+    var targetSlug = extractTargetSlug();
 
     if (!targetSlug) {
-      console.log('[Hagash CMS] Sin slug en URL, no se hidrata.');
+      console.log('[Hagash CMS] Sin slug en URL, mostrando copy base.');
+      hydrateDOM({
+        slug: '',
+        keyword: 'software para administrar condominios',
+        fraseDeBusqueda: 'software para administrar condominios',
+        tituloPagina: 'Software para administrar condominios en México',
+        excerptPagina: 'Con HAGASH puedes centralizar la administración, los pagos y la comunicación con residentes desde una misma plataforma.',
+        ciudadOEstado: '',
+        pais: 'México'
+      });
       return;
+    }
+
+    var cleanPath = '/ciudad/' + encodeURIComponent(targetSlug);
+    if (window.location.pathname !== cleanPath || window.location.search) {
+      try {
+        window.history.replaceState(null, '', cleanPath + (window.location.hash || ''));
+      } catch (e) {}
     }
 
     var mockItem   = findInMock(targetSlug);
@@ -1658,7 +1709,7 @@
           + '<h3 style="font-size:20px;font-weight:600;color:#0f172a;margin-bottom:12px;line-height:1.4">' + (f.tituloPagina || f.slug) + '</h3>'
           + '<p style="font-size:14px;line-height:1.6;color:#64748b;margin-bottom:20px">' + (f.excerptPagina || '') + '</p>'
           + '</div>'
-          + '<a href="/ciudad?slug=' + encodeURIComponent(f.slug) + '" class="zone-card-link">Ver Landing →</a>'
+          + '<a href="/ciudad/' + encodeURIComponent(f.slug) + '" class="zone-card-link">Ver Landing →</a>'
           + '</div>';
       }
       container.innerHTML = html;
@@ -1841,7 +1892,7 @@
   /* ─── AUTOEJECUTAR ──────────────────────────────────────── */
   function run() {
     var path = window.location.pathname;
-    if (path === '/ciudad' || path.indexOf('/ciudad/') === 0 || path.indexOf('ciudad.html') > -1 || !!new URLSearchParams(window.location.search).get('slug')) {
+    if (path === '/ciudad' || path.indexOf('/ciudad/') === 0 || path.indexOf('ciudad.html') > -1 || !!extractTargetSlug()) {
       initCityLanding();
     }
     if (path === '/zonas' || path.indexOf('/zonas/') === 0 || path.indexOf('zonas.html') > -1 || document.getElementById('zones-grid')) {

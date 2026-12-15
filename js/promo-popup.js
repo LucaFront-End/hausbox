@@ -207,6 +207,7 @@
     if (form) {
       form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (submitBtn.classList.contains('loading')) return;
 
         var nombre = (document.getElementById('promo-nombre').value || '').trim();
         var telefono = (document.getElementById('promo-telefono').value || '').trim();
@@ -233,18 +234,20 @@
           'Fecha': new Date().toLocaleString('es-MX')
         };
 
-        // 1. Envío al CMS de Wix
+        // 1. Envío al CMS de Wix (skipEmail: true evita doble envío por FormSubmit)
         var promoData = {
           name: nombre,
           email: email,
           phone: telefono,
           propertyType: 'Prueba 1 Mes Gratis',
           formSource: 'Popup 1 Mes Gratis (' + (window.location.pathname || '/') + ')',
-          subject: payload._subject
+          subject: payload._subject,
+          skipEmail: true
         };
+        var wixPromise = Promise.resolve();
         if (typeof window.submitInquiryToWix === 'function') {
           try {
-            window.submitInquiryToWix(promoData);
+            wixPromise = Promise.resolve(window.submitInquiryToWix(promoData));
           } catch (err) {
             console.warn('[Hagash CMS] Error al invocar submitInquiryToWix:', err);
           }
@@ -253,29 +256,36 @@
           window.wixInquiryQueue.push(promoData);
         }
 
-        // 2. Envío directo a FormSubmit (contacto@hagash.com + CC)
+        // 2. Envío en segundo plano a FormSubmit (keepalive: true, sin bloquear la interfaz)
         fetch('https://formsubmit.co/ajax/contacto@hagash.com', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          keepalive: true
         })
           .then(function (res) { return res.json(); })
           .then(function (data) {
-            console.log('[Hagash Promo] ✅ Registro enviado exitosamente a contacto@hagash.com:', data);
-            formView.style.display = 'none';
-            successView.style.display = 'block';
+            console.log('[Hagash Promo] ✅ Respaldo enviado a contacto@hagash.com:', data);
           })
           .catch(function (err) {
-            console.warn('[Hagash Promo] FormSubmit fallback:', err);
-            formView.style.display = 'none';
-            successView.style.display = 'block';
-          })
-          .finally(function () {
-            submitBtn.classList.remove('loading');
+            console.warn('[Hagash Promo] FormSubmit background warning:', err);
           });
+
+        // 3. Mostrar éxito en cuanto responda Wix o tras máximo 350ms
+        var shown = false;
+        function showSuccess() {
+          if (shown) return;
+          shown = true;
+          submitBtn.classList.remove('loading');
+          formView.style.display = 'none';
+          successView.style.display = 'block';
+        }
+
+        var maxWait = new Promise(function (resolve) { setTimeout(resolve, 350); });
+        Promise.race([wixPromise, maxWait]).then(showSuccess).catch(showSuccess);
       });
     }
 

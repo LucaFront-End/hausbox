@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       const updated = l._updatedDate && l._updatedDate.$date
         ? l._updatedDate.$date.split("T")[0]
         : today;
-      const loc = escapeXml(`${SITE_URL}/ciudad?slug=${encodeURIComponent(slug)}`);
+      const loc = escapeXml(`${SITE_URL}/ciudad/${encodeURIComponent(slug)}`);
 
       xml += `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${escapeXml(updated)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
     }

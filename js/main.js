@@ -834,7 +834,7 @@ function injectWixScript() {
   if (typeof window.submitInquiryToWix === 'function') return;
   if (document.querySelector('script[src*="wix-inquiry.js"]')) return;
   const script = document.createElement('script');
-  script.src = 'js/wix-inquiry.js';
+  script.src = '/js/wix-inquiry.js';
   document.head.appendChild(script);
 }
 
