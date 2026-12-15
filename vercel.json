@@ -1,23 +1,14 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "redirects": [
-    {
-      "source": "/ciudad",
-      "has": [
-        {
-          "type": "query",
-          "key": "slug",
-          "value": "(?<slug>[^&]+)"
-        }
-      ],
-      "destination": "/ciudad/:slug",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/sitemap-landings.xml", "destination": "/api/sitemap-landings" },
-    { "source": "/ciudad/:slug", "destination": "/ciudad.html" }
+    {
+      "source": "/ciudad",
+      "has": [{ "type": "query", "key": "slug" }],
+      "destination": "/api/ciudad-redirect"
+    },
+    { "source": "/ciudad/([^/]+)", "destination": "/ciudad" }
   ]
 }
