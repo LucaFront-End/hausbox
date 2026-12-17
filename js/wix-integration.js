@@ -1463,13 +1463,23 @@
    */
   function hydrateDOM(f) {
     var zona = computeZona(f);
-    /* 1. SEO: <title> */
-    if (f.tituloSeo) document.title = f.tituloSeo;
+    /* 1. SEO: <title> & OG/Twitter title */
+    if (f.tituloSeo) {
+      document.title = f.tituloSeo;
+      var ogTitleEl = document.getElementById('cms-og-title') || document.querySelector('meta[property="og:title"]');
+      if (ogTitleEl) ogTitleEl.setAttribute('content', f.tituloSeo);
+      var twTitleEl = document.getElementById('cms-twitter-title') || document.querySelector('meta[name="twitter:title"]');
+      if (twTitleEl) twTitleEl.setAttribute('content', f.tituloSeo);
+    }
 
-    /* 2. SEO: meta description */
+    /* 2. SEO: meta description & OG/Twitter description */
     if (f.metadescripcionSeo) {
       var m = document.querySelector('meta[name="description"]');
       if (m) m.setAttribute('content', f.metadescripcionSeo);
+      var ogDescEl = document.getElementById('cms-og-description') || document.querySelector('meta[property="og:description"]');
+      if (ogDescEl) ogDescEl.setAttribute('content', f.metadescripcionSeo);
+      var twDescEl = document.getElementById('cms-twitter-description') || document.querySelector('meta[name="twitter:description"]');
+      if (twDescEl) twDescEl.setAttribute('content', f.metadescripcionSeo);
     }
 
     /* 3. H1: Titulo página — fade in al recibir el dato del CMS */
@@ -1645,6 +1655,15 @@
       try {
         window.history.replaceState(null, '', cleanPath + (window.location.hash || ''));
       } catch (e) {}
+    }
+
+    if (window.__HAGASH_SSR_ITEM__) {
+      var ssrFields = extractFields(window.__HAGASH_SSR_ITEM__);
+      if (ssrFields.slug && ssrFields.slug.toLowerCase() === targetSlug.toLowerCase()) {
+        hydrateDOM(ssrFields);
+        console.log('[Hagash CMS] ⚡ Hidratado instantáneamente desde HTML pre-renderizado (SSR):', ssrFields.slug);
+        return;
+      }
     }
 
     var mockItem   = findInMock(targetSlug);

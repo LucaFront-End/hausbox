@@ -18,6 +18,6 @@
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/sitemap-landings.xml", "destination": "/api/sitemap-landings" },
-    { "source": "/ciudad/([^/]+)", "destination": "/ciudad" }
+    { "source": "/ciudad/([^/]+)", "destination": "/api/ciudad?slug=$1" }
   ]
 }
