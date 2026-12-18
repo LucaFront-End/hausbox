@@ -48,7 +48,7 @@
     rel="stylesheet" />
 
   <!-- Styles -->
-  <link rel="stylesheet" href="/css/styles.css?v=2.6.0" />
+  <link rel="stylesheet" href="/css/styles.css?v=2.7.0" />
   <link rel="stylesheet" href="/css/pages.css?v=1.0.0" />
 </head>
 
@@ -654,20 +654,12 @@
       <!-- Mobile layout -->
       <div class="features-mobile">
         <div class="features-mobile-sticky">
-          <!-- Slide progress dots for mobile -->
-          <div class="mobile-features-progress">
+          <div class="features-mobile-stage">
+            <div class="mobile-slide-peek mobile-slide-peek--prev" aria-hidden="true"></div>
             <button type="button" class="mobile-features-arrow prev-arrow" aria-label="Anterior">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polyline points="15 18 9 12 15 6"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <div class="progress-dot active"></div>
-            <div class="progress-dot"></div>
-            <div class="progress-dot"></div>
-            <div class="progress-dot"></div>
-            <button type="button" class="mobile-features-arrow next-arrow" aria-label="Siguiente">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
-          </div>
-          <div class="features-mobile-phone">
+            <div class="features-mobile-phone">
             <div class="phone-device">
               <div class="phone-body" aria-hidden="true"></div>
               <div class="phone-screen">
@@ -851,6 +843,24 @@
                 <div class="phone-glare" aria-hidden="true"></div>
               </div>
             </div>
+            </div>
+            <button type="button" class="mobile-features-arrow next-arrow" aria-label="Siguiente">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="mobile-slide-peek mobile-slide-peek--next" aria-hidden="true"></div>
+          </div>
+          <div class="mobile-features-progress" role="tablist" aria-label="Funciones de Hagash">
+            <div class="mobile-progress-dots">
+              <div class="progress-dot active"></div>
+              <div class="progress-dot"></div>
+              <div class="progress-dot"></div>
+              <div class="progress-dot"></div>
+            </div>
+            <span class="mobile-slider-hint">
+              <span class="mobile-slide-counter">1 / 4</span>
+              <span class="mobile-swipe-label">Desliza</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13" aria-hidden="true"><path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/></svg>
+            </span>
           </div>
           <div class="features-mobile-text">
             <h2 data-cms="beneficio3">Cobra a tiempo. <br />Sin <span class="serif">complicaciones.</span></h2>
@@ -2760,7 +2770,7 @@
   </div>
 
   <!-- Scripts -->
-  <script src="/js/main.js"></script>
+  <script src="/js/main.js?v=2.7.0"></script>
   <script src="/js/wix-inquiry.js?v=1.1.0"></script>
   <script src="/js/calculator.js?v=1.3.0"></script>
 

@@ -40,9 +40,11 @@ function initNavigation() {
   function updateNav() {
     const scrollY = window.scrollY;
     const windowH = window.innerHeight;
+    const heroEl = document.querySelector('.hero');
+    const navThreshold = heroEl ? Math.max(80, heroEl.offsetHeight - 90) : (windowH * 0.8);
 
-    // Show nav after scrolling past 80% of viewport
-    if (scrollY > windowH * 0.8) {
+    // Show nav after scrolling past Hero
+    if (scrollY > navThreshold) {
       if (!navVisible) {
         nav.classList.add('visible');
         navVisible = true;
@@ -273,25 +275,25 @@ function initMobileFeatures() {
       title: 'Cobra a tiempo. <br/>Sin <span class="serif">complicaciones.</span>',
       desc: 'Reduce la morosidad hasta un 80% con recordatorios automáticos y seguimiento inteligente de cuotas de mantenimiento.',
       linkText: 'Ver pasarelas de pago',
-      linkHref: '#cuotas-mantenimiento'
+      linkHref: '/pago-mantenimiento'
     },
     {
       title: 'Todo el control. <br/>En un solo <span class="serif">lugar.</span>',
       desc: 'Proveedores, facturas, adeudos y gastos organizados. Administra pagos de forma ágil y profesional.',
       linkText: 'Ver gestión de proveedores',
-      linkHref: '#proveedores'
+      linkHref: '/contabilidad-profesional'
     },
     {
       title: 'Contabilidad <br/><span class="serif">transparente.</span>',
       desc: 'Ingresos, egresos, cuentas contables, auxiliar bancario y balanza de comprobación. Todo en un solo lugar.',
       linkText: 'Explorar reportes financieros',
-      linkHref: '#contabilidad'
+      linkHref: '/contabilidad-profesional'
     },
     {
       title: 'Tu condominio <br/>en tu <span class="serif">mano.</span>',
       desc: 'App para residentes: consulta pagos, genera códigos QR, reserva amenidades y recibe avisos al instante.',
       linkText: 'Conocer funciones de la App',
-      linkHref: '#app-residentes'
+      linkHref: '/acceso-express'
     }
   ];
 
@@ -312,8 +314,23 @@ function initMobileFeatures() {
   }
 
   // Update slide display
-  function setMobileSlide(slideIndex) {
+  function setMobileSlide(slideIndex, direction) {
     currentMobileSlide = (slideIndex + mobileTexts.length) % mobileTexts.length;
+
+    const phoneStage = container.querySelector('.features-mobile-phone');
+    if (direction) {
+      const offset = direction * 10;
+      if (phoneStage) {
+        phoneStage.style.transform = `translateX(${offset}px)`;
+        requestAnimationFrame(() => {
+          phoneStage.style.transform = 'translateX(0)';
+        });
+      }
+      textEl.style.transform = `translateX(${offset}px)`;
+      requestAnimationFrame(() => {
+        textEl.style.transform = 'translateX(0)';
+      });
+    }
 
     // Update text content
     const h2 = textEl.querySelector('h2');
@@ -333,11 +350,15 @@ function initMobileFeatures() {
       toggleVideo(slide, isActive);
     });
 
-    // Update dots
+    // Update dots & counter
     const dots = container.querySelectorAll('.mobile-features-progress .progress-dot');
     dots.forEach((dot, idx) => {
       dot.classList.toggle('active', idx === currentMobileSlide);
     });
+    const counterEl = container.querySelector('.mobile-slide-counter');
+    if (counterEl) {
+      counterEl.textContent = `${currentMobileSlide + 1} / ${mobileTexts.length}`;
+    }
 
     // Update background color transitions on container
     const stickyWrapper = container.querySelector('.features-mobile-sticky');
@@ -350,7 +371,7 @@ function initMobileFeatures() {
   function startAutoplay() {
     stopAutoplay();
     autoplayTimer = setInterval(() => {
-      setMobileSlide(currentMobileSlide + 1);
+      setMobileSlide(currentMobileSlide + 1, 1);
     }, 5500); // Transitions every 5.5s
   }
 
@@ -366,7 +387,7 @@ function initMobileFeatures() {
   dots.forEach((dot, idx) => {
     dot.addEventListener('click', () => {
       stopAutoplay();
-      setMobileSlide(idx);
+      setMobileSlide(idx, idx >= currentMobileSlide ? 1 : -1);
     });
   });
 
@@ -376,13 +397,29 @@ function initMobileFeatures() {
   if (prevBtn) {
     prevBtn.addEventListener('click', () => {
       stopAutoplay();
-      setMobileSlide(currentMobileSlide - 1);
+      setMobileSlide(currentMobileSlide - 1, -1);
     });
   }
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
       stopAutoplay();
-      setMobileSlide(currentMobileSlide + 1);
+      setMobileSlide(currentMobileSlide + 1, 1);
+    });
+  }
+
+  // Bind peek phone edges clicking
+  const prevPeek = container.querySelector('.mobile-slide-peek--prev');
+  const nextPeek = container.querySelector('.mobile-slide-peek--next');
+  if (prevPeek) {
+    prevPeek.addEventListener('click', () => {
+      stopAutoplay();
+      setMobileSlide(currentMobileSlide - 1, -1);
+    });
+  }
+  if (nextPeek) {
+    nextPeek.addEventListener('click', () => {
+      stopAutoplay();
+      setMobileSlide(currentMobileSlide + 1, 1);
     });
   }
 
@@ -398,9 +435,9 @@ function initMobileFeatures() {
     if (Math.abs(diffX) > 40) { // 40px threshold for swipes
       stopAutoplay();
       if (diffX > 0) {
-        setMobileSlide(currentMobileSlide + 1);
+        setMobileSlide(currentMobileSlide + 1, 1);
       } else {
-        setMobileSlide(currentMobileSlide - 1);
+        setMobileSlide(currentMobileSlide - 1, -1);
       }
     }
   }, { passive: true });
