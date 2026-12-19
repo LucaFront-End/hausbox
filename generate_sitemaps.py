@@ -1,6 +1,8 @@
 import urllib.request
+import urllib.parse
 import json
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape as xml_escape
 from xml.dom import minidom
 from datetime import datetime
 
@@ -100,33 +102,41 @@ def generate_landings_sitemap():
     ]
     
     valid_count = 0
+    seen_slugs = set()
+    max_lastmod = ""
     for l in landings:
-        slug = l.get('slug')
-        if not slug:
+        raw_slug = l.get('slug')
+        slug = str(raw_slug).strip() if raw_slug else ""
+        if not slug or slug in seen_slugs:
             continue
-        
+        seen_slugs.add(slug)
+
         # Format updated date if available
         updated = l.get('_updatedDate', {}).get('$date') if isinstance(l.get('_updatedDate'), dict) else None
         lastmod = updated[:10] if updated else today
-        
-        loc = f"{SITE_URL}/ciudad/{slug}"
+        if lastmod > max_lastmod:
+            max_lastmod = lastmod
+
+        loc = xml_escape(f"{SITE_URL}/ciudad/{urllib.parse.quote(slug, safe='')}")
         xml_lines.append('  <url>')
         xml_lines.append(f'    <loc>{loc}</loc>')
-        xml_lines.append(f'    <lastmod>{lastmod}</lastmod>')
+        xml_lines.append(f'    <lastmod>{xml_escape(lastmod)}</lastmod>')
         xml_lines.append('    <changefreq>weekly</changefreq>')
         xml_lines.append('    <priority>0.8</priority>')
         xml_lines.append('  </url>')
         valid_count += 1
-        
+
     xml_lines.append('</urlset>')
-    
+
     content = '\n'.join(xml_lines)
     with open('sitemap-landings.xml', 'w', encoding='utf-8') as f:
         f.write(content)
     print(f"[OK] sitemap-landings.xml generated dynamically from Wix CMS with {valid_count} landings.")
+    return max_lastmod or today
 
-def generate_sitemap_index():
+def generate_sitemap_index(landings_lastmod=None):
     today = datetime.now().strftime('%Y-%m-%d')
+    landings_date = landings_lastmod or today
     xml_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -136,7 +146,7 @@ def generate_sitemap_index():
         '  </sitemap>',
         '  <sitemap>',
         f'    <loc>{SITE_URL}/sitemap-landings.xml</loc>',
-        f'    <lastmod>{today}</lastmod>',
+        f'    <lastmod>{landings_date}</lastmod>',
         '  </sitemap>',
         '</sitemapindex>'
     ]
@@ -146,5 +156,6 @@ def generate_sitemap_index():
     print("[OK] sitemap.xml (Sitemap Index) generated pointing to sitemap-static.xml and sitemap-landings.xml.")
 
 if __name__ == '__main__':
-    # Solo regeneramos sitemap-static.xml; sitemap.xml y sitemap-landings.xml son dinamicos en /api/sitemap*
     generate_static_sitemap()
+    latest_landings_mod = generate_landings_sitemap()
+    generate_sitemap_index(latest_landings_mod)

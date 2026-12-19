@@ -1,0 +1,3 @@
+# Keep /sitemap.xml and /sitemap-landings.xml served dynamically by /api/sitemap and /api/sitemap-landings on Vercel
+/sitemap.xml
+/sitemap-landings.xml
