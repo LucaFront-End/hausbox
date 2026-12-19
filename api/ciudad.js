@@ -1,14 +1,7 @@
 import { CIUDAD_HTML } from "./_ciudad-template.js";
+import { cleanLandingSlug, fetchLandingBySlug } from "./_supabase.js";
 
 const SITE_URL = "https://www.hagash.com";
-const WIX_CLIENT_ID = "ad0088f3-624d-4205-aec9-590fd15e74dd";
-const WIX_COLLECTION = "LandingsdeCiudad";
-const WIX_OAUTH_URL = "https://www.wixapis.com/oauth2/token";
-const WIX_DATA_URL = "https://www.wixapis.com/wix-data/v2/items/query";
-const WIX_TIMEOUT_MS = 8000;
-
-let cachedToken = null;
-let tokenExpiry = 0;
 
 function escapeHtml(str) {
   return String(str || "")
@@ -36,24 +29,85 @@ function getField(obj, ...keys) {
   if (!obj) return "";
   for (const k of keys) {
     if (obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
-      return String(obj[k]);
+      return String(obj[k]).trim();
     }
   }
   return "";
 }
 
+function normalizeMidSentenceFrase(rawFrase, zona) {
+  let f = String(rawFrase || "software para administrar condominios").trim();
+  if (!f) return "software para administrar condominios";
+  if (zona) {
+    const escapedZona = String(zona).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const stripped = f.replace(new RegExp(`\\s+en\\s+${escapedZona}$`, "i"), "").trim();
+    if (stripped) f = stripped;
+  }
+  const firstWord = f.split(/\s+/)[0] || "";
+  if (firstWord.length > 1 && firstWord === firstWord.toUpperCase()) {
+    return f;
+  }
+  return f.charAt(0).toLowerCase() + f.slice(1);
+}
+
 function extractFields(item) {
   return {
-    slug: getField(item, "slug", "_id"),
-    keyword: getField(item, "title", "titulo", "Titulo"),
-    fraseDeBusqueda: getField(item, "fraseDeBusqueda", "frase_de_busqueda", "frase"),
-    tituloPagina: getField(item, "tituloPgina", "tituloPagina", "titulo_pagina"),
-    excerptPagina: getField(item, "excerptPgina", "excerptPagina", "excerpt_pagina"),
-    tituloSeo: getField(item, "tituloSeo", "titulo_seo", "Titulo SEO"),
-    metadescripcionSeo: getField(item, "metadescripcinSeo", "metadescripcionSeo", "metadescripcion_seo"),
-    parrafoSeo: getField(item, "parrafoDeSeo", "prrafoDeSeo", "parrafoSeo", "parrafo_de_seo"),
+    slug: getField(item, "Slug", "slug", "_id", "id"),
+    keyword: getField(item, "Titulo", "Título", "title", "titulo"),
+    fraseDeBusqueda: getField(
+      item,
+      "Frase de búsqueda",
+      "Frase de busqueda",
+      "fraseDeBusqueda",
+      "frase_de_busqueda",
+      "frase"
+    ),
+    tituloPagina: getField(
+      item,
+      "Título de página",
+      "Titulo de pagina",
+      "tituloPgina",
+      "tituloPagina",
+      "titulo_pagina"
+    ),
+    excerptPagina: getField(
+      item,
+      "Excerpt",
+      "excerpt",
+      "Excerpt de página",
+      "excerptPgina",
+      "excerptPagina",
+      "excerpt_pagina"
+    ),
+    tituloSeo: getField(
+      item,
+      "Titulo de SEO",
+      "Título de SEO",
+      "tituloSeo",
+      "titulo_seo",
+      "Titulo SEO"
+    ),
+    metadescripcionSeo: getField(
+      item,
+      "Metadescripción",
+      "Metadescripcion",
+      "metadescripcinSeo",
+      "metadescripcionSeo",
+      "metadescripcion_seo"
+    ),
+    parrafoSeo: getField(
+      item,
+      "Párrafo SEO amplio",
+      "Parrafo SEO amplio",
+      "parrafoDeSeo",
+      "prrafoDeSeo",
+      "parrafoSeo",
+      "parrafo_de_seo"
+    ),
     whatsapp: getField(
       item,
+      "Enlace de WhatsApp",
+      "Enlace de Whatsapp",
       "urlDeWhatsapp",
       "urlDeWhatsApp",
       "url_de_whatsapp",
@@ -63,8 +117,14 @@ function extractFields(item) {
       "whatsapp_personalizado",
       "whatsapp"
     ),
-    ciudadOEstado: getField(item, "ciudadOEstado", "ciudad_o_estado", "ciudad"),
-    pais: getField(item, "pas", "pais", "País"),
+    ciudadOEstado: getField(
+      item,
+      "Ciudad o Zona",
+      "ciudadOEstado",
+      "ciudad_o_estado",
+      "ciudad"
+    ),
+    pais: getField(item, "Estado", "estado", "pas", "pais", "País"),
   };
 }
 
@@ -128,65 +188,6 @@ function humanizeSlug(slug) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-async function fetchWithTimeout(url, options) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), WIX_TIMEOUT_MS);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-async function getWixToken() {
-  const now = Date.now();
-  if (cachedToken && now < tokenExpiry) {
-    return cachedToken;
-  }
-  const resp = await fetchWithTimeout(WIX_OAUTH_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ clientId: WIX_CLIENT_ID, grantType: "anonymous" }),
-  });
-  if (!resp.ok) throw new Error(`Wix OAuth HTTP ${resp.status}`);
-  const data = await resp.json();
-  cachedToken = data.access_token;
-  tokenExpiry = now + 50 * 60 * 1000;
-  return cachedToken;
-}
-
-async function queryWixBySlug(slugValue) {
-  let token = await getWixToken();
-  const doQuery = (tok) =>
-    fetchWithTimeout(WIX_DATA_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${tok}`,
-      },
-      body: JSON.stringify({
-        dataCollectionId: WIX_COLLECTION,
-        query: {
-          filter: { slug: { $eq: slugValue } },
-          paging: { limit: 1 },
-        },
-        includeReferencedItems: [],
-      }),
-    });
-
-  let resp = await doQuery(token);
-  if (resp.status === 401 || resp.status === 403) {
-    cachedToken = null;
-    tokenExpiry = 0;
-    token = await getWixToken();
-    resp = await doQuery(token);
-  }
-  if (!resp.ok) throw new Error(`Wix Data API HTTP ${resp.status}`);
-  const data = await resp.json();
-  if (!data.dataItems || data.dataItems.length === 0) return null;
-  return data.dataItems[0].data || data.dataItems[0];
-}
-
 function replaceMetaById(html, id, attrName, newVal) {
   const re = new RegExp(`(<meta\\b[^>]*\\bid="${id}"[^>]*\\b${attrName}=")([^"]*)("[^>]*>)`, "i");
   return html.replace(re, (_m, pre, _old, post) => `${pre}${escapeAttr(newVal)}${post}`);
@@ -209,7 +210,7 @@ function replaceElementHrefByDataCms(html, cmsKey, newHref) {
 function renderLandingHtml(baseHtml, rawItem, f, options = {}) {
   const slug = (f.slug || options.fallbackSlug || "").trim();
   const zona = computeZona(f);
-  const frase = (f.fraseDeBusqueda || f.keyword || "software para administrar condominios").trim();
+  const frase = normalizeMidSentenceFrase(f.fraseDeBusqueda || f.keyword, zona);
 
   const seoTitle =
     f.tituloSeo ||
@@ -363,26 +364,16 @@ export default async function handler(req, res) {
     if (match && match[1]) rawSlug = match[1];
   }
 
-  let decoded = "";
-  try {
-    decoded = decodeURIComponent(String(rawSlug || "")).trim();
-  } catch {
-    decoded = String(rawSlug || "").trim();
-  }
-  const normalizedSlug = decoded.toLowerCase();
-
+  const normalizedSlug = cleanLandingSlug(rawSlug);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
 
   if (!normalizedSlug || normalizedSlug === "index" || normalizedSlug.endsWith(".html")) {
-    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
     return res.status(200).send(CIUDAD_HTML);
   }
 
   try {
-    let rawItem = await queryWixBySlug(normalizedSlug);
-    if (!rawItem && decoded !== normalizedSlug) {
-      rawItem = await queryWixBySlug(decoded);
-    }
+    const rawItem = await fetchLandingBySlug(normalizedSlug);
 
     if (!rawItem) {
       const notFoundFields = {
@@ -412,10 +403,10 @@ export default async function handler(req, res) {
     const rendered = renderLandingHtml(CIUDAD_HTML, rawItem, fields, {
       fallbackSlug: normalizedSlug,
     });
-    res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=600");
     return res.status(200).send(rendered);
   } catch (err) {
-    console.error("[api/ciudad] Wix query failed, returning fallback HTML:", err && err.message ? err.message : err);
+    console.error("[api/ciudad] Supabase query failed, returning fallback HTML:", err && err.message ? err.message : err);
     const fallbackFields = {
       slug: normalizedSlug,
       keyword: humanizeSlug(normalizedSlug),

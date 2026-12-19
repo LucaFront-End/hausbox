@@ -46,55 +46,321 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
 
   <!-- Styles -->
-  <link rel="stylesheet" href="css/styles.css?v=2.7.0" />
+  <link rel="stylesheet" href="css/styles.css?v=2.8.0" />
   <link rel="stylesheet" href="css/pages.css?v=1.0.0" />
   <style>
     body {
-      background-color: #ffffff !important;
+      background-color: #f8fafc !important;
       color: #0f172a !important;
     }
     .site-footer {
       background-color: #0b0f19 !important;
     }
     .zones-hub-container {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 60px 24px 100px;
+      padding: 28px 24px 100px;
     }
-    .zones-search-wrapper {
-      max-width: 600px;
-      margin: -40px auto 48px;
+    .zones-controls-card {
+      max-width: 1240px;
+      margin: -42px auto 0;
+      padding: 0 24px;
       position: relative;
       z-index: 30;
     }
+    .zones-controls-inner {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.07);
+    }
+    .zones-search-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .zones-search-form {
+      flex: 1 1 320px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+    .zones-search-input-wrap {
+      position: relative;
+      flex: 1;
+    }
     .zones-search-input {
       width: 100%;
-      background: #ffffff;
+      background: #f8fafc;
       border: 1px solid #cbd5e1;
-      padding: 16px 20px 16px 52px;
-      border-radius: 16px;
-      font-size: 16px;
+      padding: 13px 40px 13px 46px;
+      border-radius: 9999px;
+      font-size: 15px;
       color: #0f172a;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
       outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
     .zones-search-input:focus {
+      background: #ffffff;
       border-color: #0DA3E2;
-      box-shadow: 0 12px 35px rgba(13,163,226,0.15);
+      box-shadow: 0 0 0 4px rgba(13, 163, 226, 0.14);
     }
     .zones-search-icon {
       position: absolute;
-      left: 18px;
+      left: 16px;
       top: 50%;
       transform: translateY(-50%);
       color: #64748b;
       pointer-events: none;
     }
+    .zones-search-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 13px 20px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+    .zones-search-btn:hover {
+      background: #0DA3E2;
+    }
+    .zones-clear-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .zones-clear-btn.visible {
+      display: inline-flex;
+    }
+    .zones-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #475569;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .zones-reset-filters {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      transition: all 0.2s ease;
+    }
+    .zones-reset-filters.visible {
+      display: inline-flex;
+    }
+    .zones-reset-filters:hover {
+      border-color: #0DA3E2;
+      color: #0284c7;
+    }
+    .zones-states-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (max-width: 767px) {
+      .zones-states-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+      }
+      .zones-states-bar::-webkit-scrollbar {
+        display: none;
+      }
+      .zones-controls-card {
+        padding: 0 14px;
+      }
+      .zones-controls-inner {
+        padding: 16px 14px;
+      }
+    }
+    .zone-state-pill {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #334155;
+      padding: 6px 13px;
+      border-radius: 9999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .zone-state-pill:hover {
+      border-color: #0DA3E2;
+      color: #0284c7;
+      background: #f0f9ff;
+    }
+    .zone-state-pill.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
     .zones-grid-layout {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 28px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+    @media (max-width: 1024px) {
+      .zones-grid-layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .zones-grid-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .zone-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .zone-card:hover {
+      transform: translateY(-3px);
+      border-color: #bae6fd;
+      box-shadow: 0 14px 32px rgba(13, 163, 226, 0.1);
+    }
+    .zone-card__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 5px 12px;
+      border-radius: 9999px;
+      color: #0284c7;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .zone-card__title {
+      font-size: 19px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+    .zone-card__excerpt {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #64748b;
+      margin-bottom: 18px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .zone-card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #0284c7;
+      text-decoration: none;
+      margin-top: auto;
+    }
+    .zone-card-link:hover {
+      color: #0f172a;
+    }
+    .zones-pagination {
+      margin-top: 38px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .zones-page-btn {
+      min-width: 40px;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .zones-page-btn:hover:not(:disabled) {
+      border-color: #0DA3E2;
+      color: #0284c7;
+      background: #f0f9ff;
+    }
+    .zones-page-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    .zones-page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .zones-page-ellipsis {
+      color: #94a3b8;
+      padding: 0 4px;
+      font-size: 14px;
+    }
+    .zones-state-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 56px 24px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      color: #475569;
+    }
+    .zones-skeleton {
+      height: 220px;
+      border-radius: 20px;
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: zonesShimmer 1.3s ease-in-out infinite;
+    }
+    @keyframes zonesShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
   </style>
 </head>
@@ -249,11 +515,20 @@
         </div>
 
         <a href="/precios">Precios</a>
+
+        <span class="nav-divider"></span>
+
+        <a href="https://app.hagash.com" class="btn-login-nav">Ingresar</a>
+        <a href="https://api.whatsapp.com/send/?phone=5215574374431&text=SW-+Hola+Quisiera+m%C3%A1s+informaci%C3%B3n+de+su+Software+para+administraci%C3%B3n+de+condominios+de+Hagash&type=phone_number&app_absent=0" class="btn-cta-nav group" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="width:16px;height:16px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.96 9.96 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"></path></svg>
+          <span class="rolling-text">
+            <span class="rolling-char"><span class="char-top" style="transition-delay:0ms">S</span><span class="char-bottom" style="transition-delay:0ms">S</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:22ms">o</span><span class="char-bottom" style="transition-delay:22ms">o</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:44ms">l</span><span class="char-bottom" style="transition-delay:44ms">l</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:66ms">i</span><span class="char-bottom" style="transition-delay:66ms">i</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:88ms">c</span><span class="char-bottom" style="transition-delay:88ms">c</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:110ms">i</span><span class="char-bottom" style="transition-delay:110ms">i</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:132ms">t</span><span class="char-bottom" style="transition-delay:132ms">t</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:154ms">a</span><span class="char-bottom" style="transition-delay:154ms">a</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:176ms">r</span><span class="char-bottom" style="transition-delay:176ms">r</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:198ms">&nbsp;</span><span class="char-bottom" style="transition-delay:198ms">&nbsp;</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:220ms">D</span><span class="char-bottom" style="transition-delay:220ms">D</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:242ms">e</span><span class="char-bottom" style="transition-delay:242ms">e</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:264ms">m</span><span class="char-bottom" style="transition-delay:264ms">m</span></span><span class="rolling-char"><span class="char-top" style="transition-delay:286ms">o</span><span class="char-bottom" style="transition-delay:286ms">o</span></span>
+          </span>
+        </a>
       </div>
 
-      <!-- Action buttons -->
-      <div class="nav-actions">
-        <a href="https://app.hagash.com" class="btn-login-nav">Ingresar</a>
+      <!-- Mobile CTA -->
+      <div class="nav-mobile-cta">
         <a href="https://api.whatsapp.com/send/?phone=5215574374431&text=SW-+Hola+Quisiera+m%C3%A1s+informaci%C3%B3n+de+su+Software+para+administraci%C3%B3n+de+condominios+de+Hagash&type=phone_number&app_absent=0" class="btn-cta-nav group" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="width:16px;height:16px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2.546 20.2a1 1 0 001.254 1.254l3.032-.892A9.96 9.96 0 0012 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"></path></svg>
           <span class="rolling-text">
@@ -289,20 +564,41 @@
       </div>
     </section>
 
-    <!-- Interactive Search Bar -->
-    <div class="zones-search-wrapper">
-      <svg class="zones-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input type="text" id="zones-search" class="zones-search-input" placeholder="Buscar por ciudad, región o estado (ej. CDMX, Guadalajara, Monterrey...)" />
+    <!-- Interactive Search & State Filter Bar -->
+    <div class="zones-controls-card">
+      <div class="zones-controls-inner">
+        <div class="zones-search-row">
+          <form id="zones-search-form" class="zones-search-form" role="search">
+            <div class="zones-search-input-wrap">
+              <svg class="zones-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" id="zones-search" class="zones-search-input" autocomplete="off" placeholder="Buscar por ciudad, estado o servicio (ej. Guadalajara, Tijuana, cobranza...)" />
+              <button type="button" id="zones-search-clear" class="zones-clear-btn" aria-label="Limpiar búsqueda">&times;</button>
+            </div>
+            <button type="submit" class="zones-search-btn">Buscar</button>
+          </form>
+          <div class="zones-meta-bar">
+            <span id="zones-results-meta">Consultando Supabase...</span>
+            <button type="button" id="zones-reset-filters" class="zones-reset-filters">Limpiar filtros</button>
+          </div>
+        </div>
+        <div id="zones-states-bar" class="zones-states-bar" aria-label="Filtrar por estado"></div>
+      </div>
     </div>
 
     <!-- Dynamic Cities Hub Grid -->
     <div class="zones-hub-container">
       <div id="zones-grid" class="zones-grid-layout">
-        <!-- Dynically hydrated from Wix CMS -->
+        <div class="zones-skeleton"></div>
+        <div class="zones-skeleton"></div>
+        <div class="zones-skeleton"></div>
+        <div class="zones-skeleton"></div>
+        <div class="zones-skeleton"></div>
+        <div class="zones-skeleton"></div>
       </div>
+      <nav id="zones-pagination" class="zones-pagination" aria-label="Paginación de zonas"></nav>
     </div>
 
   </main>
@@ -372,7 +668,7 @@
   <!-- Scripts -->
   <script src="js/pages.js"></script>
   <script src="js/wix-inquiry.js?v=1.1.0"></script>
-  <script src="js/wix-integration.js?v=2.4.0"></script>
+  <script src="js/wix-integration.js?v=3.0.1"></script>
 
   <script src="js/promo-popup.js?v=2.8.0"></script>
 </body>

@@ -2,10 +2,26 @@
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
     <loc>https://www.hagash.com/sitemap-static.xml</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-19</lastmod>
   </sitemap>
   <sitemap>
-    <loc>https://www.hagash.com/sitemap-landings.xml</loc>
-    <lastmod>2026-12-11</lastmod>
+    <loc>https://www.hagash.com/sitemap-landings-1.xml</loc>
+    <lastmod>2026-12-19</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://www.hagash.com/sitemap-landings-2.xml</loc>
+    <lastmod>2026-12-19</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://www.hagash.com/sitemap-landings-3.xml</loc>
+    <lastmod>2026-12-19</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://www.hagash.com/sitemap-landings-4.xml</loc>
+    <lastmod>2026-12-19</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://www.hagash.com/sitemap-landings-5.xml</loc>
+    <lastmod>2026-12-19</lastmod>
   </sitemap>
 </sitemapindex>
