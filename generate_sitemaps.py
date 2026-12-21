@@ -1,6 +1,5 @@
 import glob
 import json
-import math
 import os
 import urllib.parse
 import urllib.request
@@ -18,7 +17,7 @@ SUPABASE_KEY = os.environ.get(
 SUPABASE_TABLE = os.environ.get(
     "NEXT_PUBLIC_SUPABASE_LANDINGS_TABLE", "Landing Dinámicas Principal"
 ).strip()
-SITEMAP_CHUNK_SIZE = 5000
+SITEMAP_MAX_URLS = 50000
 
 
 def supabase_headers(extra=None):
@@ -34,6 +33,22 @@ def supabase_headers(extra=None):
 
 
 def fetch_all_supabase_slugs():
+    rpc_url = f"{SUPABASE_URL}/rest/v1/rpc/get_sitemap_slugs_chunk"
+    try:
+        payload = json.dumps({"p_limit": SITEMAP_MAX_URLS, "p_offset": 0}).encode("utf-8")
+        req = urllib.request.Request(
+            rpc_url,
+            data=payload,
+            method="POST",
+            headers=supabase_headers({"Content-Type": "application/json"}),
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            arr = json.loads(resp.read().decode("utf-8"))
+        if isinstance(arr, list) and len(arr) > 0:
+            return [str(s).strip() for s in arr if str(s or "").strip()]
+    except Exception as exc:
+        print(f"[WARN] RPC fallback to paginated table fetch: {exc}")
+
     base = f"{SUPABASE_URL}/rest/v1/{urllib.parse.quote(SUPABASE_TABLE, safe='')}"
     page_size = 1000
     all_slugs = []
@@ -100,57 +115,40 @@ def generate_static_sitemap():
     print(f"[OK] sitemap-static.xml generated with {len(static_pages)} static pages.")
 
 
-def generate_landings_sitemaps():
+def generate_landings_sitemap():
     print(f"Fetching live slugs from Supabase table '{SUPABASE_TABLE}'...")
     raw_slugs = fetch_all_supabase_slugs()
-    slugs = sorted(set(raw_slugs))
+    slugs = sorted(set(raw_slugs))[:SITEMAP_MAX_URLS]
     print(f"Fetched {len(raw_slugs)} rows ({len(slugs)} globally unique slugs) from Supabase.")
 
-    # Clean old chunk files and legacy single Wix sitemap-landings.xml
+    # Clean retired chunk files
     for old_file in glob.glob("sitemap-landings-*.xml"):
         os.remove(old_file)
-    if os.path.exists("sitemap-landings.xml"):
-        os.remove("sitemap-landings.xml")
+        print(f"[REMOVED] {old_file}")
 
     today = datetime.now().strftime("%Y-%m-%d")
-    num_chunks = max(1, math.ceil(len(slugs) / SITEMAP_CHUNK_SIZE))
-    total_written = 0
+    seen = set()
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>\n',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n',
+    ]
+    for slug in slugs:
+        if not slug or slug in seen:
+            continue
+        seen.add(slug)
+        loc = xml_escape(f"{SITE_URL}/ciudad/{urllib.parse.quote(slug, safe='')}")
+        parts.append(f"<url><loc>{loc}</loc><lastmod>{today}</lastmod></url>\n")
+    parts.append("</urlset>")
 
-    for chunk_idx in range(num_chunks):
-        start = chunk_idx * SITEMAP_CHUNK_SIZE
-        end = start + SITEMAP_CHUNK_SIZE
-        batch = slugs[start:end]
-        seen = set()
-        xml_lines = [
-            '<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-        ]
-        for slug in batch:
-            if not slug or slug in seen:
-                continue
-            seen.add(slug)
-            loc = xml_escape(f"{SITE_URL}/ciudad/{urllib.parse.quote(slug, safe='')}")
-            xml_lines.extend(
-                [
-                    "  <url>",
-                    f"    <loc>{loc}</loc>",
-                    f"    <lastmod>{today}</lastmod>",
-                    "    <changefreq>weekly</changefreq>",
-                    "    <priority>0.8</priority>",
-                    "  </url>",
-                ]
-            )
-            total_written += 1
-        xml_lines.append("</urlset>")
-        filename = f"sitemap-landings-{chunk_idx + 1}.xml"
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write("\n".join(xml_lines))
-        print(f"[OK] {filename} generated with {len(seen)} URLs.")
-
-    return num_chunks, total_written
+    xml_content = "".join(parts)
+    with open("sitemap-landings.xml", "w", encoding="utf-8") as f:
+        f.write(xml_content)
+    size_mb = os.path.getsize("sitemap-landings.xml") / (1024 * 1024)
+    print(f"[OK] sitemap-landings.xml generated with {len(seen)} URLs ({size_mb:.2f} MB).")
+    return len(seen)
 
 
-def generate_sitemap_index(num_chunks):
+def generate_sitemap_index():
     today = datetime.now().strftime("%Y-%m-%d")
     xml_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -159,23 +157,18 @@ def generate_sitemap_index(num_chunks):
         f"    <loc>{SITE_URL}/sitemap-static.xml</loc>",
         f"    <lastmod>{today}</lastmod>",
         "  </sitemap>",
+        "  <sitemap>",
+        f"    <loc>{SITE_URL}/sitemap-landings.xml</loc>",
+        f"    <lastmod>{today}</lastmod>",
+        "  </sitemap>",
+        "</sitemapindex>",
     ]
-    for i in range(1, num_chunks + 1):
-        xml_lines.extend(
-            [
-                "  <sitemap>",
-                f"    <loc>{SITE_URL}/sitemap-landings-{i}.xml</loc>",
-                f"    <lastmod>{today}</lastmod>",
-                "  </sitemap>",
-            ]
-        )
-    xml_lines.append("</sitemapindex>")
     with open("sitemap.xml", "w", encoding="utf-8") as f:
         f.write("\n".join(xml_lines))
-    print(f"[OK] sitemap.xml generated referencing static + {num_chunks} landing sitemaps.")
+    print("[OK] sitemap.xml generated referencing sitemap-static.xml and sitemap-landings.xml.")
 
 
 if __name__ == "__main__":
     generate_static_sitemap()
-    chunks, _ = generate_landings_sitemaps()
-    generate_sitemap_index(chunks)
+    generate_landings_sitemap()
+    generate_sitemap_index()

@@ -1,4 +1,5 @@
-import { fetchLandingSlugsChunk, SITEMAP_CHUNK_SIZE } from "./_supabase.js";
+import { gzipSync } from "node:zlib";
+import { fetchAllLandingSlugs, SITEMAP_MAX_URLS } from "./_supabase.js";
 
 const SITE_URL = "https://www.hagash.com";
 
@@ -11,31 +12,9 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-function parsePageParam(req) {
-  if (req && req.query && req.query.page !== undefined) {
-    const raw = Array.isArray(req.query.page) ? req.query.page[0] : req.query.page;
-    const n = parseInt(String(raw || "1"), 10);
-    if (Number.isFinite(n) && n >= 1) return n;
-  }
-  if (req && req.url) {
-    const m = String(req.url).match(/sitemap-landings-(\d+)\.xml/i);
-    if (m && m[1]) {
-      const n = parseInt(m[1], 10);
-      if (Number.isFinite(n) && n >= 1) return n;
-    }
-    try {
-      const u = new URL(req.url, SITE_URL);
-      const n = parseInt(u.searchParams.get("page") || "1", 10);
-      if (Number.isFinite(n) && n >= 1) return n;
-    } catch {}
-  }
-  return 1;
-}
-
 export default async function handler(req, res) {
   try {
-    const page = parsePageParam(req);
-    const slugs = await fetchLandingSlugsChunk(page, SITEMAP_CHUNK_SIZE);
+    const slugs = await fetchAllLandingSlugs(SITEMAP_MAX_URLS);
     const today = new Date().toISOString().split("T")[0];
 
     const seenSlugs = new Set();
@@ -49,16 +28,24 @@ export default async function handler(req, res) {
       seenSlugs.add(slug);
 
       const loc = escapeXml(`${SITE_URL}/ciudad/${encodeURIComponent(slug)}`);
-      parts.push(
-        `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`
-      );
+      parts.push(`<url><loc>${loc}</loc><lastmod>${today}</lastmod></url>\n`);
     }
 
     parts.push(`</urlset>`);
+    const xml = parts.join("");
 
     res.setHeader("Content-Type", "application/xml; charset=utf-8");
-    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
-    return res.status(200).send(parts.join(""));
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    res.setHeader("Vary", "Accept-Encoding");
+
+    const acceptEncoding = String((req && req.headers && req.headers["accept-encoding"]) || "");
+    if (/\bgzip\b/i.test(acceptEncoding)) {
+      const compressed = gzipSync(Buffer.from(xml, "utf8"));
+      res.setHeader("Content-Encoding", "gzip");
+      return res.status(200).send(compressed);
+    }
+
+    return res.status(200).send(xml);
   } catch (error) {
     console.error("[api/sitemap-landings] Supabase sitemap error:", error);
     return res.status(500).send("Error generating dynamic sitemap from Supabase");

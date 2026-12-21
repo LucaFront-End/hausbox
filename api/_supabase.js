@@ -1,9 +1,10 @@
 const DEFAULT_SUPABASE_URL = "https://xhsesjnjikwlzamwxvuh.supabase.co";
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RoMkIeDO7HYK61QAJ8hjKQ_SQXCn-2O";
 const DEFAULT_SUPABASE_TABLE = "Landing Dinámicas Principal";
-const REQUEST_TIMEOUT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 15000;
 
 export const SITEMAP_CHUNK_SIZE = 5000;
+export const SITEMAP_MAX_URLS = 50000;
 
 function getEnv(name) {
   const env = typeof process !== "undefined" && process.env ? process.env : {};
@@ -179,4 +180,66 @@ export async function fetchLandingSlugsChunk(chunkPage = 1, chunkSize = SITEMAP_
     }
   }
   return slugs;
+}
+
+export async function fetchAllLandingSlugs(maxUrls = SITEMAP_MAX_URLS) {
+  const limit = Math.min(Math.max(1, parseInt(String(maxUrls || SITEMAP_MAX_URLS), 10) || SITEMAP_MAX_URLS), SITEMAP_MAX_URLS);
+
+  try {
+    const rpcRes = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/rpc/get_sitemap_slugs_chunk`, {
+      method: "POST",
+      headers: buildSupabaseHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ p_limit: limit, p_offset: 0 }),
+    });
+    if (rpcRes.ok) {
+      const arr = await rpcRes.json();
+      if (Array.isArray(arr) && arr.length > 0) {
+        return arr.map((s) => String(s || "").trim()).filter(Boolean);
+      }
+    }
+  } catch {}
+
+  const pageSize = 1000;
+  const waveSize = 10;
+  const base = tableBaseUrl();
+  const headers = buildSupabaseHeaders();
+  const uniqueSlugs = new Set();
+  let offset = 0;
+
+  while (offset < limit) {
+    const remainingPages = Math.ceil((limit - offset) / pageSize);
+    const pagesInWave = Math.min(waveSize, remainingPages);
+    const promises = [];
+
+    for (let i = 0; i < pagesInWave; i++) {
+      const pageOffset = offset + i * pageSize;
+      const url = `${base}?select=Slug&order=id.asc&limit=${pageSize}&offset=${pageOffset}`;
+      promises.push(
+        fetchWithTimeout(url, { headers }).then(async (res) => {
+          if (!res.ok) {
+            throw new Error(`Supabase sitemap query HTTP ${res.status} (offset=${pageOffset})`);
+          }
+          return res.json();
+        })
+      );
+    }
+
+    const batches = await Promise.all(promises);
+    let reachedEnd = false;
+    for (const batch of batches) {
+      if (!Array.isArray(batch) || batch.length < pageSize) {
+        reachedEnd = true;
+      }
+      if (!Array.isArray(batch)) continue;
+      for (const row of batch) {
+        const s = row && row.Slug ? String(row.Slug).trim() : "";
+        if (s) uniqueSlugs.add(s);
+      }
+    }
+
+    if (reachedEnd || uniqueSlugs.size >= limit) break;
+    offset += pagesInWave * pageSize;
+  }
+
+  return Array.from(uniqueSlugs).sort().slice(0, limit);
 }

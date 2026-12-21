@@ -3,3 +3,4 @@ Allow: /
 
 Sitemap: https://www.hagash.com/sitemap.xml
 Sitemap: https://www.hagash.com/sitemap-static.xml
+Sitemap: https://www.hagash.com/sitemap-landings.xml

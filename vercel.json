@@ -13,12 +13,16 @@
       ],
       "destination": "/ciudad/:slug?slug=",
       "permanent": true
+    },
+    {
+      "source": "/sitemap-landings-:page([0-9]+).xml",
+      "destination": "/sitemap-landings.xml",
+      "permanent": true
     }
   ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/sitemap-landings.xml", "destination": "/api/sitemap-landings?page=1" },
-    { "source": "/sitemap-landings-:page([0-9]+).xml", "destination": "/api/sitemap-landings?page=:page" },
+    { "source": "/sitemap-landings.xml", "destination": "/api/sitemap-landings" },
     { "source": "/ciudad/([^/]+)", "destination": "/api/ciudad?slug=$1" }
   ]
 }
